@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tally</string>
+    <string name="channel_name">Data counter</string>
+    <string name="channel_alerts_name">Limit alerts</string>
+
+    <string name="notification_starting">Starting...</string>
+    <string name="notification_counting">%1$s of %2$s (%3$d%%) · %4$s left</string>
+    <string name="notification_counting_hidden">Counting Wi-Fi traffic</string>
+    <string name="notification_no_wifi">Not on Wi-Fi, not counting (total %1$s)</string>
+    <string name="notification_suffix_soft">soft limiter on</string>
+    <string name="notification_suffix_hard">internet blocked</string>
+    <string name="action_stop">Stop</string>
+
+    <string name="alert_warning_title">Data usage warning</string>
+    <string name="alert_warning_text">%1$d%% of the daily limit used (%2$s of %3$s)</string>
+    <string name="alert_limit_title">Daily data limit reached</string>
+    <string name="alert_limit_text">%1$s used, the limit is %2$s</string>
+    <string name="alert_soft_title">Soft limiter is on</string>
+    <string name="alert_soft_text">Only the allowed apps have internet now.</string>
+    <string name="alert_hard_title">Internet blocked</string>
+    <string name="alert_hard_text">The daily limit is reached. Reset the counter or raise the limit in Tally to unblock.</string>
+
+    <string name="button_start">Start VPN</string>
+    <string name="button_stop">Stop VPN</string>
+    <string name="button_reset">Reset counter</string>
+    <string name="button_settings">Settings</string>
+    <string name="button_usage">Usage details</string>
+    <string name="usage_title">Usage</string>
+    <string name="usage_chart_title">Last 7 days</string>
+    <string name="usage_chart_hint">Wi-Fi data per day. Red bars reached the daily limit of %1$s.</string>
+    <string name="usage_apps_title">Apps (current period)</string>
+    <string name="usage_apps_empty">No traffic counted yet.</string>
+    <string name="usage_app_split">↓ %1$s · ↑ %2$s</string>
+    <string name="usage_unknown_app">Unknown</string>
+    <string name="usage_app_uid">App (uid %1$d)</string>
+    <string name="button_back">Back</string>
+    <string name="button_confirm_reset">Reset</string>
+    <string name="button_cancel">Cancel</string>
+    <string name="reset_confirm_title">Reset the counter?</string>
+    <string name="reset_confirm_text">The counted usage goes back to zero and a blocked connection is released.</string>
+
+    <string name="vpn_running">VPN active</string>
+    <string name="vpn_stopped">VPN stopped</string>
+    <string name="wifi_idle">Start the VPN to count Wi-Fi traffic.</string>
+    <string name="wifi_counting">Wi-Fi connected (%1$s), counting</string>
+    <string name="wifi_not_connected">Not on Wi-Fi, not counting</string>
+    <string name="active_connections">Active connections: %1$d</string>
+
+    <string name="counted_label">Counted on Wi-Fi</string>
+    <string name="usage_of_limit">of %1$s limit (%2$d%%) · %3$s left</string>
+    <string name="alert_vpn_off_title">VPN is off</string>
+    <string name="alert_vpn_off_text">Wi-Fi data is not being counted. Tap to open Tally and start the VPN.</string>
+    <string name="settings_remind_vpn_off">Remind me when the VPN is off</string>
+    <string name="settings_remind_vpn_off_hint">A notification if the VPN stops on its own, or is off after a restart. Not shown when you stop it yourself.</string>
+    <string name="tile_label">Tally · %1$d%%</string>
+    <string name="tile_left">%1$s left</string>
+    <string name="tile_limit_reached">Limit reached</string>
+    <string name="tile_vpn_off">VPN off</string>
+    <string name="counted_since">Counting since %1$s</string>
+    <string name="next_reset">Next reset: %1$s</string>
+    <string name="traffic_down_up">↓ %1$s   ↑ %2$s</string>
+
+    <string name="block_soft_banner">Soft limiter is on: only the allowed apps have internet.</string>
+    <string name="block_hard_banner">Daily limit reached: internet is blocked.</string>
+
+    <string name="accuracy_title">Accuracy check (this session)</string>
+    <string name="accuracy_datacap">Tally: ↓ %1$s   ↑ %2$s</string>
+    <string name="accuracy_interface">Interface %1$s: ↓ %2$s   ↑ %3$s</string>
+    <string name="accuracy_diff">Difference: %1$s</string>
+    <string name="accuracy_hint">The interface counter sees the real Wi-Fi traffic, so the two numbers should be close. A few percent is normal, a large gap means something is off.</string>
+
+    <string name="usage_of_soft_limit">of %1$s soft limit (%2$d%%)</string>
+
+    <string name="settings_title">Settings</string>
+
+    <string name="settings_section_limit">Daily limit</string>
+    <string name="settings_limit">Limit</string>
+    <string name="settings_binary">Count 1024³ bytes per GB (GiB)</string>
+    <string name="settings_binary_hint">Off: 1 GB is 1000³ bytes, the way most providers count.</string>
+    <string name="settings_warnings">Warnings at (percent of the limit)</string>
+    <string name="settings_warnings_hint">Comma separated, for example 50, 75, 90. Leave empty for none. Reaching the limit always warns.</string>
+
+    <string name="settings_section_reset">Daily reset</string>
+    <string name="settings_reset_time">Reset time</string>
+    <string name="settings_phone_tz">Use the time zone of the phone</string>
+    <string name="settings_phone_tz_hint">Turn off to reset at a fixed time zone.</string>
+    <string name="settings_utc_offset">UTC offset (hours)</string>
+    <string name="settings_utc_hint">For example +2 or -5.5</string>
+
+    <string name="settings_section_network">IP version</string>
+    <string name="ip_auto">Auto</string>
+    <string name="ip_auto_desc">IPv6 is carried only when the Wi-Fi network has it. Checked when the VPN starts.</string>
+    <string name="ip_v4">IPv4 only</string>
+    <string name="ip_v4_desc">IPv6 is blocked, apps fall back to IPv4.</string>
+    <string name="ip_v6">IPv6 only</string>
+    <string name="ip_v6_desc">IPv4 is blocked. Only for networks without IPv4.</string>
+    <string name="ip_both">IPv4 and IPv6</string>
+    <string name="ip_both_desc">Both are carried and counted, even where IPv6 does not work.</string>
+    <string name="ip_apply_hint">A change applies the next time the VPN is started.</string>
+    <string name="ip_stack_v4">IP: IPv4</string>
+    <string name="ip_stack_v6">IP: IPv6</string>
+    <string name="ip_stack_both">IP: IPv4 + IPv6</string>
+
+    <string name="settings_section_block">When the limit is reached</string>
+    <string name="mode_off">Warn only</string>
+    <string name="mode_off_desc">Notifications only, the internet stays on.</string>
+    <string name="mode_soft">Soft limiter</string>
+    <string name="mode_soft_desc">Above the soft limit only the allowed apps have internet.</string>
+    <string name="mode_hard">Block everything</string>
+    <string name="mode_hard_desc">At the daily limit all internet is cut.</string>
+    <string name="settings_soft_limit">Soft limiter starts at</string>
+    <string name="settings_soft_in_percent">Set as percent of the daily limit</string>
+    <string name="settings_soft_in_percent_hint">Off: the limiter starts at a fixed amount of data.</string>
+    <string name="settings_soft_resolved">That is %1$s</string>
+    <string name="settings_soft_resolved_percent">That is %1$s%% of the daily limit</string>
+    <string name="settings_allowed_apps">Allowed apps (%1$d)</string>
+
+    <string name="settings_section_notification">Notification</string>
+    <string name="settings_show_counter">Show the counter in the notification</string>
+
+    <string name="apps_title">Allowed apps</string>
+    <string name="apps_search">Search</string>
+    <string name="apps_hint">These apps keep internet while the soft limiter is on. Name lookups (DNS) always work.</string>
+    <string name="apps_loading">Loading apps...</string>
+</resources>
