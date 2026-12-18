@@ -280,6 +280,10 @@ private fun loadLabel(context: Context, uid: Int): AppLabel {
         // Falls through to the generic label.
     }
 
+    // Uids below 10000 belong to the system, not to an installed app.
+    if (uid == 1000) return AppLabel(context.getString(R.string.usage_android_system), null)
+    if (uid in 0 until 10000) return AppLabel(context.getString(R.string.usage_system_service, uid), null)
+
     val fallback = try {
         pm.getNameForUid(uid)
     } catch (e: Exception) {

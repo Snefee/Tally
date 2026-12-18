@@ -25,6 +25,7 @@ import com.snefee.tally.data.EngineState
 import com.snefee.tally.data.SettingsStore
 import com.snefee.tally.data.UsageStore
 import com.snefee.tally.ui.AppPickerScreen
+import com.snefee.tally.ui.VpnDisclosureDialog
 import com.snefee.tally.ui.MainScreen
 import com.snefee.tally.ui.SettingsScreen
 import com.snefee.tally.ui.TallyTheme
@@ -40,6 +41,9 @@ class MainActivity : ComponentActivity() {
             requestVpnConsentAndStart()
         }
 
+    // Shown before the very first VPN start, until the user agrees.
+    private var showDisclosure by mutableStateOf(false)
+
     private val vpnConsent =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) TallyVpnService.start(this)
@@ -52,6 +56,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             TallyTheme {
                 var screen by rememberSaveable { mutableStateOf(SCREEN_MAIN) }
+
+                if (showDisclosure) {
+                    VpnDisclosureDialog(
+                        onAccept = {
+                            showDisclosure = false
+                            getSharedPreferences(PREFS_APP, MODE_PRIVATE)
+                                .edit().putBoolean(KEY_DISCLOSURE_ACCEPTED, true).apply()
+                            startWithPermissions()
+                        },
+                        onDecline = { showDisclosure = false },
+                    )
+                }
 
                 // Back goes one level up instead of leaving the app.
                 BackHandler(enabled = screen != SCREEN_MAIN) {
@@ -98,6 +114,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onStartClicked() {
+        val accepted = getSharedPreferences(PREFS_APP, MODE_PRIVATE).getBoolean(KEY_DISCLOSURE_ACCEPTED, false)
+        if (accepted) startWithPermissions() else showDisclosure = true
+    }
+
+    private fun startWithPermissions() {
         val needsNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
@@ -136,6 +157,8 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val SLIDE_MS = 200
+        const val PREFS_APP = "app_state"
+        const val KEY_DISCLOSURE_ACCEPTED = "vpn_disclosure_accepted"
         const val SCREEN_MAIN = 0
         const val SCREEN_SETTINGS = 1
         const val SCREEN_APPS = 2
