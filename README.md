@@ -132,6 +132,8 @@ Tally is free software, licensed under the GNU General Public License, version 3
 
 The bundled zdtun library is licensed under the GNU Lesser General Public License, version 3 or later (see `app/src/main/cpp/zdtun/COPYING`). Third-party code under `zdtun/third_party` keeps its own license.
 
+The app bundles two fonts, [Manrope](https://fonts.google.com/specimen/Manrope) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/), both licensed under the SIL Open Font License 1.1.
+
 ## AI disclosure
 
 Tally was written almost entirely with the help of Claude, an AI assistant made by Anthropic. The design discussions, the Kotlin and C code and the documentation were produced in conversation with it, and then built, tested and adjusted by the author on a real device.

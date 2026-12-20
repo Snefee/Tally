@@ -1,12 +1,16 @@
 package com.snefee.tally.ui
 
 import android.content.Context
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,42 +18,37 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snefee.tally.R
 import com.snefee.tally.data.AppBytes
-import com.snefee.tally.data.DayRecord
 import com.snefee.tally.data.SettingsStore
 import com.snefee.tally.data.UsageStore
 import com.snefee.tally.util.Format
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 
-private const val CHART_DAYS = 7
-private val BAR_AREA_HEIGHT = 120.dp
-
-private class DayBar(val date: LocalDate, val bytes: Long)
+private val CHART_HEIGHT = 130.dp
 
 private class AppLabel(val name: String, val icon: ImageBitmap?)
 
@@ -59,6 +58,7 @@ private class AppRow(val uid: Int, val bytes: AppBytes, val label: AppLabel?)
 @Composable
 fun UsageScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val c = Tally.colors
     val store = remember { UsageStore.get(context) }
     val usage by store.usage.collectAsStateWithLifecycle()
     val apps by store.apps.collectAsStateWithLifecycle()
@@ -66,7 +66,9 @@ fun UsageScreen(onBack: () -> Unit) {
     val settingsStore = remember { SettingsStore.get(context) }
     val settings by settingsStore.settings.collectAsStateWithLifecycle()
 
-    val bars = buildBars(history, usage.sinceMillis, usage.totalBytes)
+    val bars = remember(history, usage.sinceMillis, usage.totalBytes) {
+        weekBars(history, usage.sinceMillis, usage.totalBytes)
+    }
 
     // Names and icons are looked up once per set of uids, off the main thread.
     val uids = apps.keys
@@ -83,23 +85,16 @@ fun UsageScreen(onBack: () -> Unit) {
         LazyColumn(
             modifier = Modifier
                 .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.usage_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    TextButton(onClick = onBack) { Text(stringResource(R.string.button_back)) }
-                }
+                ScreenHeader(
+                    title = stringResource(R.string.usage_title),
+                    backLabel = stringResource(R.string.button_back),
+                    onBack = onBack,
+                )
             }
 
             item { ChartCard(bars, settings.limitBytes, settings.binaryUnits) }
@@ -108,13 +103,18 @@ fun UsageScreen(onBack: () -> Unit) {
                 Text(
                     text = stringResource(R.string.usage_apps_title),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                 )
             }
 
             if (rows.isEmpty()) {
                 item {
-                    Text(stringResource(R.string.usage_apps_empty), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = stringResource(R.string.usage_apps_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.muted,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
                 }
             } else {
                 items(rows, key = { it.uid }) { row -> AppItem(row, appsTotal, settings.binaryUnits) }
@@ -123,89 +123,112 @@ fun UsageScreen(onBack: () -> Unit) {
     }
 }
 
-// Seven bars ending with the current period. Finished periods that start on the same
-// calendar day (e.g. after a manual reset) are added together.
-private fun buildBars(history: List<DayRecord>, currentSince: Long, currentBytes: Long): List<DayBar> {
-    val zone = ZoneId.systemDefault()
-    fun dayOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
-
-    val perDay = HashMap<LocalDate, Long>()
-    for (record in history) {
-        val day = dayOf(record.startMillis)
-        perDay[day] = (perDay[day] ?: 0L) + record.bytes
-    }
-    val today = dayOf(currentSince)
-    perDay[today] = (perDay[today] ?: 0L) + currentBytes
-
-    return (CHART_DAYS - 1 downTo 0).map { back ->
-        val day = today.minusDays(back.toLong())
-        DayBar(day, perDay[day] ?: 0L)
-    }
-}
-
 @Composable
-private fun ChartCard(bars: List<DayBar>, limitBytes: Long, binary: Boolean) {
-    val max = maxOf(bars.maxOf { it.bytes }, limitBytes, 1L)
-    val over = MaterialTheme.colorScheme.error
-    val normal = MaterialTheme.colorScheme.primary
-    val track = MaterialTheme.colorScheme.surfaceVariant
+private fun ChartCard(bars: List<WeekDay>, limitBytes: Long, binary: Boolean) {
+    val c = Tally.colors
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    // A little room above the limit line, so a day over the limit still fits in the chart.
+    val scale = maxOf(bars.maxOf { it.bytes }.toDouble(), limitBytes * 1.15, 1.0)
+    val limitFraction = (limitBytes / scale).toFloat().coerceIn(0f, 1f)
+
+    Panel {
+        Text(text = stringResource(R.string.usage_chart_title), style = MaterialTheme.typography.titleSmall)
+
+        // The amounts above the bars.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.usage_chart_title), style = MaterialTheme.typography.titleMedium)
+            for (bar in bars) {
+                Text(
+                    text = chartValue(bar.bytes, binary),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = Mono),
+                    color = c.muted,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
 
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp)
+                .height(CHART_HEIGHT),
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                for (bar in bars) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                bars.forEachIndexed { index, bar ->
+                    val ratio = if (limitBytes > 0L) bar.bytes.toDouble() / limitBytes else 0.0
+                    // A thin stub for any non-zero day, so that small usage stays visible.
+                    val fraction = if (bar.bytes <= 0L) 0f else (bar.bytes / scale).toFloat().coerceAtLeast(0.03f)
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(c.tickOff, RoundedCornerShape(5.dp)),
                     ) {
-                        Text(
-                            text = chartValue(bar.bytes, binary),
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                        )
-                        // A thin stub for any non-zero day, so that small usage stays visible.
-                        val fraction = if (bar.bytes <= 0L) 0f else (bar.bytes.toFloat() / max).coerceIn(0.02f, 1f)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(BAR_AREA_HEIGHT)
-                                .background(track, RoundedCornerShape(4.dp)),
-                            contentAlignment = Alignment.BottomCenter,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(BAR_AREA_HEIGHT * fraction)
-                                    .background(
-                                        if (limitBytes > 0L && bar.bytes >= limitBytes) over else normal,
-                                        RoundedCornerShape(4.dp),
-                                    ),
-                            )
-                        }
-                        Text(
-                            text = bar.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
+                        GrowingBar(
+                            fraction = fraction,
+                            color = c.status(ratio),
+                            index = index,
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
             }
 
-            Text(
-                text = stringResource(R.string.usage_chart_hint, Format.bytes(limitBytes, binary)),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            // The daily limit, drawn over the bars.
+            Canvas(Modifier.fillMaxSize()) {
+                val y = size.height * (1f - limitFraction)
+                drawLine(
+                    color = c.text,
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 7.dp.toPx())),
+                )
+            }
         }
+
+        // The days under the bars, today in the accent color.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            bars.forEachIndexed { index, bar ->
+                val today = index == bars.lastIndex
+
+                Text(
+                    text = bar.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = Mono,
+                        fontWeight = if (today) FontWeight.SemiBold else FontWeight.Normal,
+                    ),
+                    color = if (today) c.accent else c.muted,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+
+        Text(
+            text = stringResource(R.string.usage_chart_hint, Format.bytes(limitBytes, binary)),
+            style = MaterialTheme.typography.bodySmall,
+            color = c.muted,
+            modifier = Modifier.padding(top = 14.dp),
+        )
     }
 }
 
@@ -219,43 +242,65 @@ private fun chartValue(bytes: Long, binary: Boolean): String {
 
 @Composable
 private fun AppItem(row: AppRow, total: Long, binary: Boolean) {
-    val percent = if (total > 0L) row.bytes.total * 100.0 / total else 0.0
+    val c = Tally.colors
+    val share = if (total > 0L) row.bytes.total.toDouble() / total else 0.0
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val icon = row.label?.icon
-        if (icon != null) {
-            Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(36.dp))
-        } else {
-            Box(modifier = Modifier.size(36.dp))
+    Panel(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val icon = row.label?.icon
+            if (icon != null) {
+                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(38.dp))
+            } else {
+                Box(modifier = Modifier.size(38.dp))
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = row.label?.name ?: "…",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.usage_app_split,
+                        Format.bytes(row.bytes.download, binary),
+                        Format.bytes(row.bytes.upload, binary),
+                    ),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono),
+                    color = c.muted,
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = Format.bytes(row.bytes.total, binary),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Mono),
+                )
+                Text(
+                    text = String.format(Locale.US, "%.1f%%", share * 100.0),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono),
+                    color = c.muted,
+                )
+            }
         }
 
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = row.label?.name ?: "…",
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-            )
-            Text(
-                text = stringResource(
-                    R.string.usage_app_split,
-                    Format.bytes(row.bytes.download, binary),
-                    Format.bytes(row.bytes.upload, binary),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-
-        Column(horizontalAlignment = Alignment.End) {
-            Text(Format.bytes(row.bytes.total, binary), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = String.format(Locale.US, "%.1f%%", percent),
-                style = MaterialTheme.typography.bodySmall,
+        // How much of all the traffic this app is.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp)
+                .height(4.dp)
+                .background(c.tickOff, RoundedCornerShape(2.dp)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(share.toFloat().coerceIn(0.01f, 1f))
+                    .background(c.accent, RoundedCornerShape(2.dp)),
             )
         }
     }

@@ -16,6 +16,8 @@ import com.snefee.tally.R
 @Composable
 fun VpnDisclosureDialog(onAccept: () -> Unit, onDecline: () -> Unit) {
     AlertDialog(
+        modifier = TallyDialogModifier,
+        properties = TallyDialogProperties,
         onDismissRequest = onDecline,
         title = { Text(stringResource(R.string.disclosure_title)) },
         text = {
