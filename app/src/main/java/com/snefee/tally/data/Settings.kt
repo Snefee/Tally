@@ -17,6 +17,7 @@ enum class BlockState(val nativeValue: Int) {
 
 // Which IP versions the tunnel carries. AUTO picks per network when the VPN starts.
 enum class IpMode { IPV4, IPV6, BOTH, AUTO }
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class Settings(
     val limitGb: Double = 4.0,
@@ -41,6 +42,7 @@ data class Settings(
     val ipMode: IpMode = IpMode.AUTO,
     // A notification when the VPN is off although it was started and not stopped by the user.
     val remindVpnOff: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 ) {
     private val bytesPerGb: Double get() = if (binaryUnits) 1024.0 * 1024.0 * 1024.0 else 1_000_000_000.0
 
@@ -104,6 +106,7 @@ class SettingsStore private constructor(private val context: Context) {
             showCounterInNotification = prefs.getBoolean(KEY_SHOW_COUNTER, d.showCounterInNotification),
             ipMode = IpMode.values().firstOrNull { it.name == prefs.getString(KEY_IP_MODE, null) } ?: d.ipMode,
             remindVpnOff = prefs.getBoolean(KEY_REMIND_VPN_OFF, d.remindVpnOff),
+            themeMode = ThemeMode.values().firstOrNull { it.name == prefs.getString(KEY_THEME_MODE, null) } ?: d.themeMode,
         ).sanitized()
     }
 
@@ -124,6 +127,7 @@ class SettingsStore private constructor(private val context: Context) {
             putBoolean(KEY_SHOW_COUNTER, s.showCounterInNotification)
             putString(KEY_IP_MODE, s.ipMode.name)
             putBoolean(KEY_REMIND_VPN_OFF, s.remindVpnOff)
+            putString(KEY_THEME_MODE, s.themeMode.name)
         }.apply()
     }
 
@@ -163,6 +167,7 @@ class SettingsStore private constructor(private val context: Context) {
         private const val KEY_SHOW_COUNTER = "show_counter"
         private const val KEY_IP_MODE = "ip_mode"
         private const val KEY_REMIND_VPN_OFF = "remind_vpn_off"
+        private const val KEY_THEME_MODE = "theme_mode"
 
         @Volatile
         private var instance: SettingsStore? = null

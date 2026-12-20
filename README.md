@@ -84,7 +84,7 @@ The tunnel carries only the IP versions it is configured for, and a version that
 - DNS traffic stays open in the soft limiter. Encrypted DNS over HTTPS is not distinguished from other HTTPS traffic.
 - Flows to link-local IPv6 addresses (`fe80::/10`) are dropped by the forwarding library, because they need a scope that cannot be recovered from a tunneled packet.
 - Android may stop a VPN, for example when the user turns it off in system settings or another VPN takes over. Tally can remind you about that (optional), but cannot restart it on its own, because starting a VPN needs the app to be opened.
-- The app asks for `QUERY_ALL_PACKAGES` so the per-app list can show the name of every app, not only those with a launcher icon. This is acceptable for a sideloaded app but is not allowed on Google Play without a justification.
+- The app does not request the broad package visibility permission. Apps that Android hides from it (for example system components, or apps without a launcher icon) appear in the usage list by their package name or as system services.
 
 ## Privacy
 
@@ -131,6 +131,8 @@ The only change to the vendored library is listed in `app/src/main/cpp/zdtun/PAT
 Tally is free software, licensed under the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE).
 
 The bundled zdtun library is licensed under the GNU Lesser General Public License, version 3 or later (see `app/src/main/cpp/zdtun/COPYING`). Third-party code under `zdtun/third_party` keeps its own license.
+
+The app bundles two fonts, [Manrope](https://fonts.google.com/specimen/Manrope) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/), both licensed under the SIL Open Font License 1.1.
 
 ## AI disclosure
 

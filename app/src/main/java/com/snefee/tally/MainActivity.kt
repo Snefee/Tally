@@ -25,11 +25,18 @@ import com.snefee.tally.data.EngineState
 import com.snefee.tally.data.SettingsStore
 import com.snefee.tally.data.UsageStore
 import com.snefee.tally.ui.AppPickerScreen
+import com.snefee.tally.ui.VpnDisclosureDialog
 import com.snefee.tally.ui.MainScreen
 import com.snefee.tally.ui.SettingsScreen
 import com.snefee.tally.ui.TallyTheme
 import com.snefee.tally.ui.UsageScreen
 import com.snefee.tally.vpn.TallyVpnService
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.DisposableEffect
+import com.snefee.tally.ui.SettingsCategory
+import com.snefee.tally.ui.SettingsCategoryScreen
+import com.snefee.tally.ui.rememberDarkTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -39,6 +46,9 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             requestVpnConsentAndStart()
         }
+
+    // Shown before the very first VPN start, until the user agrees.
+    private var showDisclosure by mutableStateOf(false)
 
     private val vpnConsent =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -50,12 +60,39 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
+            // The system bar icons must follow the chosen theme, not only the phone's.
+            val dark = rememberDarkTheme()
+            DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { _ -> dark },
+                    navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { _ -> dark },
+                )
+                onDispose { }
+            }
+
             TallyTheme {
                 var screen by rememberSaveable { mutableStateOf(SCREEN_MAIN) }
+                var categoryOrdinal by rememberSaveable { mutableStateOf(0) }
+
+                if (showDisclosure) {
+                    VpnDisclosureDialog(
+                        onAccept = {
+                            showDisclosure = false
+                            getSharedPreferences(PREFS_APP, MODE_PRIVATE)
+                                .edit().putBoolean(KEY_DISCLOSURE_ACCEPTED, true).apply()
+                            startWithPermissions()
+                        },
+                        onDecline = { showDisclosure = false },
+                    )
+                }
 
                 // Back goes one level up instead of leaving the app.
                 BackHandler(enabled = screen != SCREEN_MAIN) {
-                    screen = if (screen == SCREEN_APPS) SCREEN_SETTINGS else SCREEN_MAIN
+                    screen = when (screen) {
+                        SCREEN_APPS -> SCREEN_CATEGORY
+                        SCREEN_CATEGORY -> SCREEN_SETTINGS
+                        else -> SCREEN_MAIN
+                    }
                 }
 
                 // Going deeper slides the new screen in from the right, going back slides it
@@ -74,9 +111,17 @@ class MainActivity : ComponentActivity() {
                     when (target) {
                         SCREEN_SETTINGS -> SettingsScreen(
                             onBack = { screen = SCREEN_MAIN },
+                            onOpenCategory = { category ->
+                                categoryOrdinal = category.ordinal
+                                screen = SCREEN_CATEGORY
+                            },
+                        )
+                        SCREEN_CATEGORY -> SettingsCategoryScreen(
+                            category = SettingsCategory.values()[categoryOrdinal],
+                            onBack = { screen = SCREEN_SETTINGS },
                             onPickApps = { screen = SCREEN_APPS },
                         )
-                        SCREEN_APPS -> AppPickerScreen(onBack = { screen = SCREEN_SETTINGS })
+                        SCREEN_APPS -> AppPickerScreen(onBack = { screen = SCREEN_CATEGORY })
                         SCREEN_USAGE -> UsageScreen(onBack = { screen = SCREEN_MAIN })
                         else -> MainScreen(
                             onStart = ::onStartClicked,
@@ -98,6 +143,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onStartClicked() {
+        val accepted = getSharedPreferences(PREFS_APP, MODE_PRIVATE).getBoolean(KEY_DISCLOSURE_ACCEPTED, false)
+        if (accepted) startWithPermissions() else showDisclosure = true
+    }
+
+    private fun startWithPermissions() {
         val needsNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
@@ -130,15 +180,19 @@ class MainActivity : ComponentActivity() {
     // How deep a screen is: main < settings and usage < app picker.
     private fun screenDepth(screen: Int): Int = when (screen) {
         SCREEN_MAIN -> 0
-        SCREEN_APPS -> 2
+        SCREEN_CATEGORY -> 2
+        SCREEN_APPS -> 3
         else -> 1
     }
 
     private companion object {
         const val SLIDE_MS = 200
+        const val PREFS_APP = "app_state"
+        const val KEY_DISCLOSURE_ACCEPTED = "vpn_disclosure_accepted"
         const val SCREEN_MAIN = 0
         const val SCREEN_SETTINGS = 1
         const val SCREEN_APPS = 2
         const val SCREEN_USAGE = 3
+        const val SCREEN_CATEGORY = 4
     }
 }
