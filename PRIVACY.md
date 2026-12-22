@@ -2,7 +2,7 @@
 
 Last updated: 18/12/2026
 
-Tally (package `com.snefee.tally`) is an Android app that counts the mobile data your device uses on Wi-Fi. This policy explains what the app does with data.
+Tally (package `com.snefee.tally`) is an Android app that counts the data your device uses on Wi-Fi. This policy explains what the app does with data.
 
 ## Summary
 
